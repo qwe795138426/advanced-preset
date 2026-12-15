@@ -97,7 +97,9 @@ async function init(): Promise<void> {
   installMemorySync();
   installVariableGuard();
   eventSource.on(E.MESSAGE_RECEIVED!, (mesId: number, type?: string) => onMessageReceived(Number(mesId), type));
-  eventSource.on(E.GENERATION_STOPPED!, () => { registry.setPending(null); registry.takeArmed(); });
+  for (const event of [E.GENERATION_STOPPED, E.CHAT_CHANGED, E.OAI_PRESET_CHANGED_AFTER]) {
+    if (event) eventSource.on(event, registry.discardPrepared);
+  }
   eventSource.on(E.GENERATION_ENDED!, () => registry.sweep());
 
   const pull = debounce(() => {

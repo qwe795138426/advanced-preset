@@ -24,7 +24,7 @@ import { markInput } from './input-shaping';
 import { beginTurn } from '@/app/variable-guard';
 
 export async function advancedPresetInterceptor(chat: STMessage[], _contextSize: number, _abort: (immediately: boolean) => void, type?: string): Promise<void> {
-  registry.setPending(null);
+  registry.discardPrepared();
   if (!settings().enabled) return;
   const presetId = activeCarrierPresetId();
   const preset = presetId ? getPreset(presetId) : undefined;
@@ -39,10 +39,17 @@ export async function advancedPresetInterceptor(chat: STMessage[], _contextSize:
 
   // Map copy indices back to real chat indices (coreChat is the non-system part of the chat).
   const real = st().chat;
-  let realIndexOf = chat.map((m) => {
-    const i = real.findIndex((r) => r.send_date === m.send_date && r.is_user === m.is_user && r.name === m.name);
-    return i;
-  });
+  // ST copies messages in order, but timestamps need not be unique. Consume each matching
+  // source index once, keeping filtered system messages distinct from regular history.
+  const key = (m: STMessage) => JSON.stringify([m.send_date, m.name, m.is_user, !!m.is_system]);
+  const indices = new Map<string, number[]>();
+  for (let i = real.length - 1; i >= 0; i--) {
+    const k = key(real[i]!);
+    const bucket = indices.get(k);
+    if (bucket) bucket.push(i);
+    else indices.set(k, [i]);
+  }
+  let realIndexOf = chat.map((m) => indices.get(key(m))?.pop() ?? -1);
 
   // Storylines (I-145 – I-150, I-159): the turn is planned on the real chat (a nameless `#` becomes the
   // most recent other storyline, `#?` a new one, `#!` sees the history as after the switch, which

@@ -79,7 +79,16 @@ export const registry = {
   takePending(): GenerationContext | null { const p = pending; pending = null; return p; },
   peekPending: () => pending,
   /** Context assembled at PROMPT_READY and waiting for CHAT_COMPLETION_SETTINGS_READY. */
-  arm(ctx: GenerationContext) { armed = ctx; contexts.set(ctx.id, ctx); },
+  discardPrepared() {
+    pending = null;
+    if (armed) contexts.delete(armed.id);
+    armed = null;
+  },
+  arm(ctx: GenerationContext) {
+    if (armed) contexts.delete(armed.id);
+    armed = ctx;
+    contexts.set(ctx.id, ctx);
+  },
   takeArmed(): GenerationContext | null { const a = armed; armed = null; return a; },
   get: (id: string) => contexts.get(id),
   release(id: string) { contexts.delete(id); },

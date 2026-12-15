@@ -472,12 +472,13 @@ export async function onPromptReady(event: { chat: ChatMessage[]; dryRun: boolea
     stripMarkers(chat);
     stripInputMarks(chat);
     takeLineMarks(chat);
-    if (!dryRun) { registry.setPending(null); registry.takeArmed(); }
+    if (!dryRun) registry.discardPrepared();
     return;
   }
   const presetId = activeCarrierPresetId();
   const preset = presetId ? getPreset(presetId) : undefined;
   if (!preset) {
+    if (!dryRun) registry.discardPrepared();
     // Anchors without a known preset: strip them so they never reach the model.
     const cleaned = isolateAnchors(chat).filter((m) => !m.__anchor);
     stripMarkers(cleaned);
