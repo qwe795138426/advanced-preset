@@ -45,6 +45,10 @@ try {
   }
   const mod = await import(`./steps/${step}.mjs?${Date.now()}`);
   await mod.default(page, shots);
-} catch (e) { logs.push('RUN ERROR: ' + e.stack); await page.screenshot({ path: `${shots}/error.png` }).catch(() => {}); }
+} catch (e) {
+  process.exitCode = 1;
+  logs.push('RUN ERROR: ' + e.stack);
+  await page.screenshot({ path: `${shots}/error.png` }).catch(() => {});
+}
 console.log(logs.join('\n'));
-await page.close(); await browser.close(); process.exit(0);
+await page.close(); await browser.close();
