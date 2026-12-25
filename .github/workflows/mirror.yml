@@ -21,6 +21,8 @@ concurrency:
 
 jobs:
   mirror:
+    # Both mirror destinations below belong to the upstream repository.
+    if: github.repository == 'mirrorange/advanced-preset'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
